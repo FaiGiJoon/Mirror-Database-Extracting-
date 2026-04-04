@@ -1,0 +1,40 @@
+import json
+import re
+import sys
+
+path = sys.argv[1]
+
+print(path)
+data = {}
+
+list_headings = ["provides", "depends", "makedepends", "checkdepends"]
+heading_regex = r"%(.*?)%"
+heading = ""
+
+path_tokens = re.search(r"repo/(.*?)/(.*?)/(.*?)/.*", path)
+if not path_tokens:
+    raise ValueError("Path must match repo/<branch>/<db>/<arch>/filename.desc")
+
+branch = path_tokens.group(1).lower()
+db = path_tokens.group(2).lower()
+arch = path_tokens.group(3).lower()
+
+with open(path, 'r') as file:
+    for line in file:
+        value = line.strip()
+        if re.match(heading_regex, value):
+            heading = re.search(heading_regex, value).group(1).lower()
+        elif value != "":
+            if heading in data:
+                if isinstance(data[heading], list):
+                    data[heading].append(value)
+                else:
+                    data[heading] = [data[heading], value]
+            else:
+                if heading in list_headings:
+                    data[heading] = [value]
+                else:
+                    data[heading] = value
+
+with open(path.replace('.desc', '.json'), "w") as outfile:
+    json.dump(data, outfile)
