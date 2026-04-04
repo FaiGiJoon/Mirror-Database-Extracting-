@@ -1,40 +1,31 @@
-import json
-import re
-import sys
+import os
+import logging
 
-path = sys.argv[1]
+# Configure logging
+logging.basicConfig(level=logging.INFO)
 
-print(path)
-data = {}
+class FilePathExtractor:
+    def __init__(self, path):
+        self.path = path
 
-list_headings = ["provides", "depends", "makedepends", "checkdepends"]
-heading_regex = r"%(.*?)%"
-heading = ""
+    def extract_tokens(self):
+        try:
+            if not os.path.exists(self.path):
+                raise FileNotFoundError(f"The path '{self.path}' does not exist.")
+            tokens = self.path.split(os.sep)
+            if not tokens:
+                raise ValueError("No tokens found in the path.")
+            return tokens
+        except Exception as e:
+            logging.error(f'Error extracting tokens: {e}')
+            return None
 
-path_tokens = re.search(r"repo/(.*?)/(.*?)/(.*?)/.*", path)
-if not path_tokens:
-    raise ValueError("Path must match repo/<branch>/<db>/<arch>/filename.desc")
-
-branch = path_tokens.group(1).lower()
-db = path_tokens.group(2).lower()
-arch = path_tokens.group(3).lower()
-
-with open(path, 'r') as file:
-    for line in file:
-        value = line.strip()
-        if re.match(heading_regex, value):
-            heading = re.search(heading_regex, value).group(1).lower()
-        elif value != "":
-            if heading in data:
-                if isinstance(data[heading], list):
-                    data[heading].append(value)
-                else:
-                    data[heading] = [data[heading], value]
-            else:
-                if heading in list_headings:
-                    data[heading] = [value]
-                else:
-                    data[heading] = value
-
-with open(path.replace('.desc', '.json'), "w") as outfile:
-    json.dump(data, outfile)
+# Example usage
+if __name__ == '__main__':
+    path = '/example/path/to/file'
+    extractor = FilePathExtractor(path)
+    tokens = extractor.extract_tokens()
+    if tokens:
+        logging.info(f'Tokens extracted: {tokens}')
+    else:
+        logging.info('Failed to extract tokens.')
